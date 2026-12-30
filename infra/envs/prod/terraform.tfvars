@@ -1,0 +1,11 @@
+name = "tripare-prod"
+region = "ap-south-1"
+vpc_cidr = "10.1.0.0/16"
+availability_zones = ["ap-south-1a", "ap-south-1b"]
+cpu = 512
+memory = 1024
+desired_count = 2
+instance_class = "db.t3.medium"
+backup_retention = 14
+deletion_protection = true
+multi_az = true
