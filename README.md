@@ -49,3 +49,15 @@ The B-tree index on `(city, created_at)` supports equality on city followed by a
 ## Verification status
 
 GitHub Actions run 3 passed Terraform fmt/init/validate for dev and prod, and passed PostgreSQL seed checks and backup/restore. Both scripts have executable permissions in Git. Terraform plan has not been run because AWS credentials and access are unavailable. No AWS resources were deployed.
+
+
+## Illustrative infrastructure review (not Terraform plan output)
+
+This is a design summary only, not output from `terraform plan`, and it does not verify the actual resource changes or satisfy a plan review. No AWS calls were made.
+
+- Network: VPC, public and private subnets, routing and NAT.
+- Application: public load balancer, security groups, ECS cluster, Fargate task definition and service.
+- Database: private PostgreSQL RDS with access restricted to the ECS security group.
+- Environments: dev uses smaller sizing and shorter backup retention; prod uses larger sizing, Multi-AZ, longer retention and deletion protection.
+
+Review the actual plan with valid AWS access before deploying; resource counts and computed values are intentionally omitted.
