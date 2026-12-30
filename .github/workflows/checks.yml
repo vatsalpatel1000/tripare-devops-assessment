@@ -1,0 +1,43 @@
+name: Validate infrastructure and database
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [dev, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Format check
+        run: terraform fmt -recursive infra
+      - name: Initialize without backend
+        working-directory: infra/envs/${{ matrix.environment }}
+        run: terraform init -backend=false
+      - name: Validate
+        working-directory: infra/envs/${{ matrix.environment }}
+        run: terraform validate
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
+      - name: Check seed counts
+        run: |
+          test "$(docker compose exec -T db psql -U app -d bookings -tAc 'select count(*) from hotel_bookings')" = 1000
+          test "$(docker compose exec -T db psql -U app -d bookings -tAc 'select count(*) from booking_events')" = 200
+      - name: Backup and restore
+        run: |
+          bash ./scripts/backup.sh
+          bash ./scripts/restore.sh | tee restore-output.txt
+          grep -Eq '1000[[:space:]]*\|[[:space:]]*200' restore-output.txt
+      - if: always()
+        run: docker compose down -v
