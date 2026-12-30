@@ -8,7 +8,7 @@ Internet → public ALB → private ECS Fargate tasks → private PostgreSQL RDS
 
 ## Terraform
 
-Requires Terraform >= 1.5, AWS credentials with appropriate permissions and an AWS account. A real plan needs AWS API access even with `-refresh=false`. Backend buckets must already exist; copy each `backend.hcl.example` to `backend.hcl` and provide separate state buckets/keys with versioning, encryption and locking suitable for your Terraform version. Do not commit credentials. For review without a configured backend:
+Requires Terraform >= 1.5, AWS credentials with appropriate permissions and an AWS account. A real plan needs AWS API access even with `-refresh=false`. Backend buckets must already exist; create a `backend.hcl` in each environment and provide separate state buckets/keys with versioning, encryption and locking suitable for your Terraform version. Do not commit credentials. For review without a configured backend:
 
 ```sh
 terraform fmt -recursive infra
@@ -48,4 +48,4 @@ The B-tree index on `(city, created_at)` supports equality on city followed by a
 
 ## Verification status
 
-The solution was prepared in an environment without Docker or Terraform binaries. Terraform formatting, init/validate/plan and the actual database backup/restore have not been executed; run the commands above before submission. No AWS resources were deployed.
+GitHub Actions run 1 passed Terraform fmt/init/validate for dev and prod, and passed PostgreSQL seed checks and backup/restore. The workflow invokes scripts with bash; executable bits still need to be set in Git. Terraform plan has not been run because AWS credentials and access are unavailable. No AWS resources were deployed.
