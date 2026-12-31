@@ -36,9 +36,7 @@ docker compose exec db psql -U app -d bookings -c 'SELECT count(*) FROM hotel_bo
 ./scripts/restore.sh
 ```
 
-The restore script creates a new, uniquely named database and prints row counts. Compare its counts with the source counts above (seed creates 1,000 bookings and 200 events). Pass an explicit dump path as `./scripts/restore.sh backups/<file>.dump`; by default the latest timestamped dump is used. Dumps can contain sensitive data and are ignored by Git. Restore failure exits nonzero; the partially restored database remains available for diagnosis. Compose teardown with `docker compose down` retains the volume; `docker compose down -v` deletes local data.
-
-The query and plan can be checked with:
+The restore script creates a new, uniquely named database and prints row counts. Compare its counts with the source counts above (seed creates 1,000 bookings and 200 events). Pass an explicit dump path as `./scripts/restore.sh backups/<file>.dump`; by default the latest timestamped dump is used. Dumps can contain sensitive data and are ignored by Git. Restore failure exits nonzero; the partially restored database remains available for diagnosis. Compose teardown with `docker compose down` retains the volume; `docker compose down -v` deletes local data. The query and plan can be checked with:
 
 ```sh
 docker compose exec db psql -U app -d bookings -c "EXPLAIN (ANALYZE, BUFFERS) SELECT org_id,status,COUNT(*),SUM(amount) FROM hotel_bookings WHERE city='delhi' AND created_at >= now() - interval '30 days' GROUP BY org_id,status;"
@@ -48,16 +46,8 @@ The B-tree index on `(city, created_at)` supports equality on city followed by a
 
 ## Verification status
 
-GitHub Actions run 3 passed Terraform fmt/init/validate for dev and prod, and passed PostgreSQL seed checks and backup/restore. Both scripts have executable permissions in Git. Terraform plan has not been run because AWS credentials and access are unavailable. No AWS resources were deployed.
+GitHub Actions run 5 passed Terraform fmt/init/validate for dev and prod, and passed PostgreSQL seed checks and backup/restore. Both scripts have executable permissions in Git. No AWS resources were deployed.
 
+## Terraform plan review
 
-## Illustrative infrastructure review (not Terraform plan output)
-
-This is a design summary only, not output from `terraform plan`, and it does not verify the actual resource changes or satisfy a plan review. No AWS calls were made.
-
-- Network: VPC, public and private subnets, routing and NAT.
-- Application: public load balancer, security groups, ECS cluster, Fargate task definition and service.
-- Database: private PostgreSQL RDS with access restricted to the ECS security group.
-- Environments: dev uses smaller sizing and shorter backup retention; prod uses larger sizing, Multi-AZ, longer retention and deletion protection.
-
-Review the actual plan with valid AWS access before deploying; resource counts and computed values are intentionally omitted.
+The dev and prod plans were run with `terraform plan -refresh=false` after initializing temporary copies with a local backend; the repository's S3 backend was not initialized. Each plan reported **28 to add, 0 to change, 0 to destroy**. Both showed RDS `publicly_accessible = false`. Dev uses `db.t3.micro` with Multi-AZ disabled; prod uses `db.t3.medium` with Multi-AZ enabled. These are plan review results only; Terraform apply was not run.
